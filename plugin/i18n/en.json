@@ -1,0 +1,7 @@
+{
+  "uptimesphere.config.base_url": "Address of the UptimeSphere instance: the site root, without a sub-page or API path (e.g. https://uptime.example.org)",
+  "uptimesphere.config.token": "API token (create it in UptimeSphere at /tokens)",
+  "uptimesphere.config.verify_tls": "Verify the TLS certificate (turn off only for a self-signed certificate)",
+  "uptimesphere.config.poll_seconds": "Polling interval in seconds (30–3600)",
+  "uptimesphere.config.detail_minutes": "Interval for detail data (response time, uptime, SSL) in minutes (5–360)"
+}

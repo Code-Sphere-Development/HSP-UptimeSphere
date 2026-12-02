@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "base_url",
+    "token"
+  ],
+  "properties": {
+    "base_url": {
+      "type": "string",
+      "format": "uri",
+      "title": "uptimesphere.config.base_url"
+    },
+    "token": {
+      "type": "string",
+      "format": "password",
+      "title": "uptimesphere.config.token"
+    },
+    "verify_tls": {
+      "type": "boolean",
+      "default": true,
+      "title": "uptimesphere.config.verify_tls"
+    },
+    "poll_seconds": {
+      "type": "integer",
+      "minimum": 30,
+      "maximum": 3600,
+      "default": 60,
+      "title": "uptimesphere.config.poll_seconds"
+    },
+    "detail_minutes": {
+      "type": "integer",
+      "minimum": 5,
+      "maximum": 360,
+      "default": 30,
+      "title": "uptimesphere.config.detail_minutes"
+    }
+  }
+}

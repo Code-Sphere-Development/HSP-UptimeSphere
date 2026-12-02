@@ -1,0 +1,7 @@
+{
+  "uptimesphere.config.base_url": "Adresse der UptimeSphere-Instanz: Startadresse ohne Unterseite und ohne API-Pfad (z. B. https://uptime.example.org)",
+  "uptimesphere.config.token": "API-Token (in UptimeSphere unter /tokens erzeugen)",
+  "uptimesphere.config.verify_tls": "TLS-Zertifikat prüfen (nur bei selbst signiertem Zertifikat abschalten)",
+  "uptimesphere.config.poll_seconds": "Abfrageintervall in Sekunden (30–3600)",
+  "uptimesphere.config.detail_minutes": "Intervall für Detaildaten (Antwortzeit, Uptime, SSL) in Minuten (5–360)"
+}
