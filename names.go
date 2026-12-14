@@ -30,6 +30,9 @@ var textDE = map[string]string{
 	"ssl_expiring_soon": "SSL läuft bald ab", "avg_response_time": "Mittlere Antwortzeit",
 	"any_monitor_down": "Monitor ausgefallen",
 	"monitor":          "Monitor",
+	"http_status":      "HTTP-Status", "last_error": "Letzter Fehler",
+	"ssl_expires_at": "SSL-Zertifikat gültig bis", "ssl_issuer": "SSL-Aussteller",
+	"target": "Ziel", "location": "Standort", "check_interval": "Prüfintervall", "monitor_type": "Monitor-Typ",
 }
 
 var textEN = map[string]string{
@@ -44,6 +47,9 @@ var textEN = map[string]string{
 	"ssl_expiring_soon": "SSL expiring soon", "avg_response_time": "Average response time",
 	"any_monitor_down": "Monitor down",
 	"monitor":          "Monitor",
+	"http_status":      "HTTP status", "last_error": "Last error",
+	"ssl_expires_at": "SSL certificate valid until", "ssl_issuer": "SSL issuer",
+	"target": "Target", "location": "Location", "check_interval": "Check interval", "monitor_type": "Monitor type",
 }
 
 // statusLabelsDE and statusLabelsEN are the display texts of the seven
@@ -72,6 +78,32 @@ func statusLabels(locale string) map[string]string {
 	src := statusLabelsDE
 	if normalizeLocale(locale) == "en" {
 		src = statusLabelsEN
+	}
+	out := make(map[string]string, len(src))
+	for k, v := range src {
+		out[k] = v
+	}
+	return out
+}
+
+// monitorTypeLabelsDE and monitorTypeLabelsEN are the display texts of the
+// monitor types (value_labels of the monitor_type sensor). A type without a
+// text is shown raw.
+var monitorTypeLabelsDE = map[string]string{
+	"http": "HTTP", "https": "HTTPS", "ping": "Ping", "tcp": "TCP-Port", "dns": "DNS", "smtp": "SMTP",
+	"redis": "Redis", "mariaDB_mySQL": "MariaDB / MySQL", "postgresql": "PostgreSQL",
+}
+
+var monitorTypeLabelsEN = map[string]string{
+	"http": "HTTP", "https": "HTTPS", "ping": "Ping", "tcp": "TCP port", "dns": "DNS", "smtp": "SMTP",
+	"redis": "Redis", "mariaDB_mySQL": "MariaDB / MySQL", "postgresql": "PostgreSQL",
+}
+
+// monitorTypeLabels returns a copy of the monitor type texts in the locale.
+func monitorTypeLabels(locale string) map[string]string {
+	src := monitorTypeLabelsDE
+	if normalizeLocale(locale) == "en" {
+		src = monitorTypeLabelsEN
 	}
 	out := make(map[string]string, len(src))
 	for k, v := range src {

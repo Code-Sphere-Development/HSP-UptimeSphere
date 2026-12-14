@@ -60,6 +60,17 @@ const (
 	keyNextCheck    = "next_check"
 	keyResponseTime = "response_time"
 	keySSLDays      = "ssl_expiry_days"
+
+	// One capability per value that also rides along as an attribute of a
+	// sensor above (the attributes stay for compatibility).
+	keyHTTPStatus   = "http_status"
+	keyLastError    = "last_error"
+	keySSLExpiresAt = "ssl_expires_at"
+	keySSLIssuer    = "ssl_issuer"
+	keyTarget       = "target"
+	keyLocation     = "location"
+	keyCheckInt     = "check_interval"
+	keyMonitorType  = "monitor_type"
 )
 
 func uptimeKey(period string) string { return "uptime_" + period }
@@ -195,6 +206,9 @@ func reachable(status string) (on, ok bool) {
 // isHTTPS: only https checks ever carry ssl_info.
 func (m monitor) isHTTPS() bool { return m.str("type") == typeHTTPS }
 
+// isHTTP: http and https checks carry an HTTP status code.
+func (m monitor) isHTTP() bool { t := m.str("type"); return t == typeHTTP || t == typeHTTPS }
+
 func hostOf(base string) string {
 	if u, err := url.Parse(base); err == nil && u.Host != "" {
 		return u.Host
@@ -235,8 +249,28 @@ func monitorDevice(m monitor, locale string) pluginsdk.Device {
 		// there but disabled until an administrator enables them.
 		add(uptimeKey(p), pluginsdk.TypeSensor, "", p != "24h", map[string]any{"unit": "%"})
 	}
+	add(keyLastError, pluginsdk.TypeSensor, "", false, nil)
+	if m.isHTTP() {
+		add(keyHTTPStatus, pluginsdk.TypeSensor, "", true, nil)
+	}
 	if m.isHTTPS() {
 		add(keySSLDays, pluginsdk.TypeSensor, "", true, map[string]any{"unit": "d"})
+		add(keySSLExpiresAt, pluginsdk.TypeSensor, "timestamp", false, nil)
+		add(keySSLIssuer, pluginsdk.TypeSensor, "", true, map[string]any{"report_on_change": true})
+	}
+	// Static facts of the monitor, one row each. Only what the API delivers.
+	if m.target() != "" {
+		add(keyTarget, pluginsdk.TypeSensor, "", true, map[string]any{"report_on_change": true})
+	}
+	if m.str("location") != "" {
+		add(keyLocation, pluginsdk.TypeSensor, "", true, map[string]any{"report_on_change": true})
+	}
+	if _, ok := asInt(m["interval_seconds"]); ok {
+		add(keyCheckInt, pluginsdk.TypeSensor, "", true, map[string]any{"unit": "s", "report_on_change": true})
+	}
+	if m.str("type") != "" {
+		add(keyMonitorType, pluginsdk.TypeSensor, "", true,
+			map[string]any{"value_labels": monitorTypeLabels(locale), "report_on_change": true})
 	}
 	return d
 }

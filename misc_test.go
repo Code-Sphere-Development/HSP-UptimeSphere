@@ -440,7 +440,7 @@ func TestPluginFiles(t *testing.T) {
 	if err := yaml.Unmarshal(raw, &m); err != nil {
 		t.Fatal(err)
 	}
-	if m.ID != "uptimesphere" || m.Version != "0.1.0" || m.Protocol != 1 || m.Executable != "plugin-uptimesphere" ||
+	if m.ID != "uptimesphere" || m.Version != "0.2.0" || m.Protocol != 1 || m.Executable != "plugin-uptimesphere" ||
 		m.Name["de"] != "UptimeSphere" || m.Name["en"] != "UptimeSphere" || len(m.Provides) != 0 {
 		t.Fatalf("manifest: %+v", m)
 	}

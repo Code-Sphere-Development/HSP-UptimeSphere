@@ -337,6 +337,20 @@ func (s *session) reportMonitor(id int, m monitor) {
 	}
 	// The event capability is available but reports nothing until a change.
 	s.state(capID(dev, keyStatusChange), pluginsdk.Available, "", nil)
+
+	// Static facts, each as its own value (the status attributes stay).
+	if t := m.target(); t != "" {
+		s.value(capID(dev, keyTarget), t)
+	}
+	if l := m.str("location"); l != "" {
+		s.value(capID(dev, keyLocation), l)
+	}
+	if n, ok := asInt(m["interval_seconds"]); ok {
+		s.value(capID(dev, keyCheckInt), n)
+	}
+	if t := m.str("type"); t != "" {
+		s.value(capID(dev, keyMonitorType), t)
+	}
 }
 
 // reportDetail reports response time, uptime and SSL expiry.
@@ -357,6 +371,29 @@ func (s *session) reportDetail(id int, m monitor, d detailData) {
 		s.unknown(rt)
 	}
 
+	// Single values of the latest result, one capability each. The response
+	// time above keeps carrying them as attributes.
+	if m.isHTTP() {
+		hs := capID(dev, keyHTTPStatus)
+		if code, ok := asInt(d.latest["http_code"]); ok {
+			s.value(hs, code)
+		} else {
+			s.unknown(hs)
+		}
+	}
+	le := capID(dev, keyLastError)
+	if len(d.latest) > 0 {
+		// An empty text means: the latest check had no error.
+		msg, _ := d.latest["error"].(string)
+		rep := map[string]any{"value": msg}
+		if msg != "" {
+			rep["problem"] = true
+		}
+		s.state(le, pluginsdk.Available, "", rep)
+	} else {
+		s.unknown(le)
+	}
+
 	for _, p := range uptimePeriods {
 		// The API answers null for a window without any result.
 		if v, ok := asFloat(d.uptime[p]); ok {
@@ -370,6 +407,17 @@ func (s *session) reportDetail(id int, m monitor, d detailData) {
 		ssl := capID(dev, keySSLDays)
 		// Only checks that completed a TLS handshake carry ssl_info.
 		info, _ := d.latest["ssl_info"].(map[string]any)
+		exp, iss := capID(dev, keySSLExpiresAt), capID(dev, keySSLIssuer)
+		if ts, ok := timestamp(info["expires_at"]); ok {
+			s.value(exp, ts)
+		} else {
+			s.unknown(exp)
+		}
+		if v, ok := info["issuer"].(string); ok && v != "" {
+			s.value(iss, v)
+		} else {
+			s.unknown(iss)
+		}
 		if days, ok := asInt(info["expires_in_days"]); ok {
 			rep := map[string]any{"value": days}
 			if iss, ok := info["issuer"].(string); ok && iss != "" {

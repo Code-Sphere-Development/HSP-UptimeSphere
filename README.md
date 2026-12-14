@@ -23,6 +23,10 @@ Der Name des Geräts ist der Name des Monitors, die stabile Kennung ist die Moni
 | **Uptime 24 h** | Prozent | |
 | **Nächste Prüfung**, **Uptime 7 / 30 / 90 / 365 Tage** | | **standardmäßig abgeschaltet** (Verwaltung → Geräte einschalten) |
 | **SSL-Zertifikat läuft ab in** | Tage | nur bei `https`-Monitoren, standardmäßig abgeschaltet |
+| **Letzter Fehler** | Text | Fehlertext der jüngsten Prüfung, leer ohne Fehler (sonst als Problem markiert) |
+| **HTTP-Status** | Zahl | nur bei `http`/`https`, standardmäßig abgeschaltet |
+| **SSL-Zertifikat gültig bis**, **SSL-Aussteller** | Zeitpunkt, Text | nur bei `https`; der Aussteller ist standardmäßig abgeschaltet |
+| **Ziel**, **Standort**, **Prüfintervall** (s), **Monitor-Typ** | Text bzw. Zahl | nur, was die API liefert; standardmäßig abgeschaltet |
 
 Das Ziel (`target`) ist bei http/https die URL, bei Host-Monitoren `host:port`. Die rohe Konfiguration eines Monitors (Header,
 Zugangsdaten) gibt das Plugin nie weiter, und Zugangsdaten in einer Monitor-URL werden entfernt.

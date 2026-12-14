@@ -599,3 +599,85 @@ func TestStateIsNotReportedAgainWhenUnchanged(t *testing.T) {
 		t.Fatalf("unchanged states reported again: %+v", st)
 	}
 }
+
+func TestSingleValueCapabilities(t *testing.T) {
+	f := newFakeAPI(t)
+	h := fixture(t, "history")
+	row := monitorsPage(h)[0].(map[string]any)
+	row["error"] = "connection refused"
+	f.set("/monitors/1/history?limit=1", h)
+	hd, sink := newTestHandler(t, f, "de")
+	hd.round(context.Background(), hd.sess)
+
+	d, _ := sink.device(m1)
+	caps := capsOf(d)
+	for key, hint := range map[string]string{
+		keyHTTPStatus: "", keyLastError: "", keySSLExpiresAt: "timestamp", keySSLIssuer: "",
+		keyTarget: "", keyLocation: "", keyCheckInt: "", keyMonitorType: "",
+	} {
+		c, ok := caps[key]
+		if !ok || c.Type != pluginsdk.TypeSensor || c.DisplayHint != hint || c.Name == "" {
+			t.Errorf("capability %s: %+v", key, c)
+		}
+	}
+	for _, key := range []string{keyHTTPStatus, keySSLIssuer, keyTarget, keyLocation, keyCheckInt, keyMonitorType} {
+		if !caps[key].Diagnostic {
+			t.Errorf("%s should be diagnostic", key)
+		}
+	}
+	if caps[keyLastError].Diagnostic || caps[keySSLExpiresAt].Diagnostic {
+		t.Error("last error and SSL expiry should be enabled by default")
+	}
+	if caps[keyCheckInt].Attributes["unit"] != "s" {
+		t.Errorf("interval: %+v", caps[keyCheckInt])
+	}
+	if l, _ := caps[keyMonitorType].Attributes["value_labels"].(map[string]string); l["https"] != "HTTPS" || l["tcp"] != "TCP-Port" {
+		t.Errorf("type labels: %+v", caps[keyMonitorType].Attributes)
+	}
+	// The existing keys and the status attributes stay.
+	if caps[keyStatus].Attributes["target"] != "https://example.com" || caps[keySSLDays].Attributes["unit"] != "d" {
+		t.Errorf("existing capabilities changed: %+v", caps)
+	}
+
+	wantValue(t, sink, cid(m1, keyHTTPStatus), 200)
+	wantValue(t, sink, cid(m1, keyLastError), "connection refused")
+	if c := reportedOf(t, sink, cid(m1, keyLastError)); c.Reported.(map[string]any)["problem"] != true {
+		t.Errorf("last error without problem: %+v", c)
+	}
+	wantValue(t, sink, cid(m1, keySSLExpiresAt), "2026-10-29T10:00:00Z")
+	wantValue(t, sink, cid(m1, keySSLIssuer), "Let's Encrypt")
+	wantValue(t, sink, cid(m1, keyTarget), "https://example.com")
+	wantValue(t, sink, cid(m1, keyLocation), "eu-central")
+	wantValue(t, sink, cid(m1, keyCheckInt), 60)
+	wantValue(t, sink, cid(m1, keyMonitorType), "https")
+	// Still carried as attributes of the response time.
+	if c := reportedOf(t, sink, cid(m1, keyResponseTime)); c.Reported.(map[string]any)["last_error"] != "connection refused" {
+		t.Errorf("response time attributes: %+v", c)
+	}
+
+	// Monitor 2 (ping): no SSL, no HTTP status, no location; a clean check is an empty text.
+	d2, _ := sink.device(m2)
+	for _, key := range []string{keyHTTPStatus, keySSLExpiresAt, keySSLIssuer, keyLocation} {
+		if _, ok := capsOf(d2)[key]; ok {
+			t.Errorf("ping monitor has %s", key)
+		}
+	}
+	wantValue(t, sink, cid(m2, keyTarget), "10.0.0.1")
+	wantValue(t, sink, cid(m2, keyLastError), "")
+	if c := reportedOf(t, sink, cid(m2, keyLastError)); c.Reported.(map[string]any)["problem"] != nil {
+		t.Errorf("problem on a clean check: %+v", c)
+	}
+}
+
+func TestSingleValuesUnknownWithoutData(t *testing.T) {
+	f := newFakeAPI(t)
+	h := fixture(t, "history")
+	h.(map[string]any)["data"].(map[string]any)["data"] = []any{}
+	f.set("/monitors/1/history?limit=1", h)
+	hd, sink := newTestHandler(t, f, "de")
+	hd.round(context.Background(), hd.sess)
+	for _, key := range []string{keyHTTPStatus, keyLastError, keySSLExpiresAt, keySSLIssuer} {
+		wantUnknown(t, sink, cid(m1, key))
+	}
+	wantValue(t, sink, cid(m1, keyTarget), "https://example.com")
+}
